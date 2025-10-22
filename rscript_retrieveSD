@@ -1,0 +1,74 @@
+## Signal Detection indices from clean dataframe (Yes/No response pattern)
+# 1 manipulation, 2 levels (manip1, manip2)
+# B = signal, C = signal
+## therefore, B item with "Yes" response = 'hit', "No" response = 'miss'
+# E = noise, F = noise
+## therefore, E item with "Yes" resposne = 'false alarm', "No" response = 'correct rejection'
+
+## - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ##
+## Recode to retrieve counts for SD indices
+
+# manip1 hits, manip2 hits
+df$manip1_hits <- apply(df[grep('B',colnames(df))], 1, function(x) length(which(x=="Yes")))
+df$manip2_hits <- apply(df[grep('C',colnames(df))], 1, function(x) length(which(x=="Yes")))
+#total hits
+df$total_hits <- df$manip2_hits + df$manip1_hits
+
+# manip1 misses, manip2 misses
+df$manip1_miss <- apply(df[grep('B',colnames(df))], 1, function(x) length(which(x=="No")))
+df$manip2_miss <- apply(df[grep('C',colnames(df))], 1, function(x) length(which(x=="No")))
+#total hits
+df$total_miss <- df$manip2_miss + df$manip1_miss
+
+# manip1 false alarms, manip2 false alarms
+df$manip1_fa <- apply(df[grep('E',colnames(df))], 1, function(x) length(which(x=="Yes")))
+df$manip2_fa <- apply(df[grep('F',colnames(df))], 1, function(x) length(which(x=="Yes")))
+#total hits
+df$total_fa <- df$manip2_fa + df$manip1_fa
+
+# manip1 correct rejections, manip2 correction rejections
+df$manip1_cr <- apply(df[grep('E',colnames(df))], 1, function(x) length(which(x=="No")))
+df$manip2_cr <- apply(df[grep('F',colnames(df))], 1, function(x) length(which(x=="No")))
+#total hits
+df$total_cr <- df$manip2_cr + df$manip1_cr
+
+## - - - - - SIGNAL DETECTION INDICES - - - - - - ##
+
+##Get Signal Detection Indices
+library(psycho)
+#indices incalculable with severely missing data. Need to filter for completion at this point, bc distractors = 0
+df$total_distractors <- (df$total_fa + df$total_cr)
+
+#start with total
+sd_total <- psycho::dprime(df$total_hits, df$total_fa, df$total_miss, df$total_cr)
+
+step1_total <- cbind(df, sd_total)
+#rename colnames of indices to indicate total
+colnames(step1_total)[colnames(step1_total) == "dprime"] ="dprime_total"
+colnames(step1_total)[colnames(step1_total) == "beta"] ="beta_total"
+colnames(step1_total)[colnames(step1_total) == "aprime"] ="aprime_total"
+colnames(step1_total)[colnames(step1_total) == "bppd"] ="bppd_total"
+colnames(step1_total)[colnames(step1_total) == "c"] ="c_total"
+
+#next up is manip1
+sd_manip1 <- psycho::dprime(df$manip1_hits, df$manip1_fa, df$manip1_miss, df$manip1_cr)
+step2_manip1 <- cbind(step1_total, sd_manip1)
+#rename colnames of indices to indicate manip1
+colnames(step2_manip1)[colnames(step2_manip1) == "dprime"] ="dprime_manip1"
+colnames(step2_manip1)[colnames(step2_manip1) == "beta"] ="beta_manip1"
+colnames(step2_manip1)[colnames(step2_manip1) == "aprime"] ="aprime_manip1"
+colnames(step2_manip1)[colnames(step2_manip1) == "bppd"] ="bppd_manip1"
+colnames(step2_manip1)[colnames(step2_manip1) == "c"] ="c_manip1"
+
+#last one is manip2
+sd_manip2 <- psycho::dprime(df$manip2_hits, df$manip2_fa, df$manip2_miss, df$manip2_cr)
+step3_manip2 <- cbind(step2_manip1, sd_manip2)
+#rename colnames of indices to indicate manip2
+colnames(step3_manip2)[colnames(step3_manip2) == "dprime"] ="dprime_manip2"
+colnames(step3_manip2)[colnames(step3_manip2) == "beta"] ="beta_manip2"
+colnames(step3_manip2)[colnames(step3_manip2) == "aprime"] ="aprime_manip2"
+colnames(step3_manip2)[colnames(step3_manip2) == "bppd"] ="bppd_manip2"
+colnames(step3_manip2)[colnames(step3_manip2) == "c"] ="c_manip2"
+
+##rename last step as final dataframe
+df_sd <- step3_manip2
